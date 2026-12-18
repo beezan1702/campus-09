@@ -19,26 +19,35 @@ class Entity:
 
 
 ENTITIES = {
-    "buildings": Entity("Корпуса", (
-        Field("name", "Корпус"),
-        Field("address", "Адрес", limit=180),
-        Field("floors", "Этажей", "integer"),
-    )),
-    "departments": Entity("Подразделения", (
-        Field("name", "Подразделение"),
-        Field("head", "Руководитель"),
-    )),
+    "buildings": Entity(
+        "Корпуса",
+        (
+            Field("name", "Корпус"),
+            Field("address", "Адрес", limit=180),
+            Field("floors", "Этажей", "integer"),
+        ),
+    ),
+    "departments": Entity(
+        "Подразделения",
+        (
+            Field("name", "Подразделение"),
+            Field("head", "Руководитель"),
+        ),
+    ),
     "types": Entity("Типы помещений", (Field("name", "Назначение"),)),
-    "rooms": Entity("Помещения", (
-        Field("building_id", "Корпус", "relation", relation="buildings"),
-        Field("number", "Номер", limit=20),
-        Field("floor", "Этаж", "integer"),
-        Field("department_id", "Подразделение", "relation", relation="departments"),
-        Field("type_id", "Тип", "relation", relation="types"),
-        Field("length_m", "Длина, м", "decimal"),
-        Field("width_m", "Ширина, м", "decimal"),
-        Field("height_m", "Высота, м", "decimal"),
-    )),
+    "rooms": Entity(
+        "Помещения",
+        (
+            Field("building_id", "Корпус", "relation", relation="buildings"),
+            Field("number", "Номер", limit=20),
+            Field("floor", "Этаж", "integer"),
+            Field("department_id", "Подразделение", "relation", relation="departments"),
+            Field("type_id", "Тип", "relation", relation="types"),
+            Field("length_m", "Длина, м", "decimal"),
+            Field("width_m", "Ширина, м", "decimal"),
+            Field("height_m", "Высота, м", "decimal"),
+        ),
+    ),
 }
 
 
@@ -50,12 +59,18 @@ class InputError(Exception):
 
 def parse_field(field, value):
     if field.kind == "text":
-        if not isinstance(value, str) or not 1 <= len(value.strip()) <= field.limit or "\x00" in value:
+        if (
+            not isinstance(value, str)
+            or not 1 <= len(value.strip()) <= field.limit
+            or "\x00" in value
+        ):
             raise ValueError
         value.encode("utf-8")
         return value.strip()
     if field.kind in {"integer", "relation"}:
-        if type(value) not in {str, int} or not re.fullmatch(r"[0-9]{1,10}", str(value)):
+        if type(value) not in {str, int} or not re.fullmatch(
+            r"[0-9]{1,10}", str(value)
+        ):
             raise ValueError
         number = int(value)
         if not 1 <= number <= 2_147_483_647:

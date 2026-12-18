@@ -8,8 +8,12 @@ def sign_in(login, password):
         return False
     if any(0xD800 <= ord(char) <= 0xDFFF for char in login + password):
         return False
-    correct_login = compare_digest(login.encode(), current_app.config["ADMIN_LOGIN"].encode())
-    correct_password = compare_digest(password.encode(), current_app.config["ADMIN_PASSWORD"].encode())
+    correct_login = compare_digest(
+        login.encode(), current_app.config["ADMIN_LOGIN"].encode()
+    )
+    correct_password = compare_digest(
+        password.encode(), current_app.config["ADMIN_PASSWORD"].encode()
+    )
     if correct_login and correct_password:
         session.clear()
         session["user"] = login

@@ -43,7 +43,11 @@ def collection(entity):
     if request.method in {"GET", "HEAD"}:
         return jsonify(items=db.list_records(entity))
     record = db.save_record(entity, validate(ENTITIES[entity], payload()))
-    return jsonify(record), 201, {"Location": url_for(".detail", entity=entity, record_id=record["id"])}
+    return (
+        jsonify(record),
+        201,
+        {"Location": url_for(".detail", entity=entity, record_id=record["id"])},
+    )
 
 
 @bp.route("/<entity>/<int:record_id>", methods=["GET", "PUT", "DELETE"])
@@ -55,7 +59,9 @@ def detail(entity, record_id):
     if request.method == "DELETE":
         db.delete_record(entity, record_id)
         return "", 204
-    return jsonify(db.save_record(entity, validate(ENTITIES[entity], payload()), record_id))
+    return jsonify(
+        db.save_record(entity, validate(ENTITIES[entity], payload()), record_id)
+    )
 
 
 @bp.get("/reports/space")

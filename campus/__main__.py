@@ -10,7 +10,9 @@ def main():
         if not 1 <= port <= 65535:
             raise ValueError
     except ValueError:
-        raise SystemExit("APP_PORT должен содержать номер порта от 1 до 65535.") from None
+        raise SystemExit(
+            "APP_PORT должен содержать номер порта от 1 до 65535."
+        ) from None
     app.run(host="127.0.0.1", port=port)
 
 
