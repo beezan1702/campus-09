@@ -86,3 +86,8 @@ def delete(entity, record_id):
         return redirect(url_for(".records", entity=entity), code=303)
     row = db.get_record(entity, record_id)
     return render_template("delete.html", entity=entity, spec=spec, row=row, options=choices(spec))
+
+
+@bp.get("/reports/space")
+def report():
+    return render_template("report.html", **db.report())
