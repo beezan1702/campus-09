@@ -15,8 +15,10 @@ from .catalog import ENTITIES, InputError
 def connection():
     if "db" not in g:
         g.db = psycopg.connect(
-            current_app.config["DATABASE_URL"], row_factory=dict_row,
-            connect_timeout=3, autocommit=True,
+            current_app.config["DATABASE_URL"],
+            row_factory=dict_row,
+            connect_timeout=3,
+            autocommit=True,
         )
     return g.db
 
@@ -36,9 +38,13 @@ def write_transaction(entity):
                 db.execute("LOCK TABLE buildings IN SHARE ROW EXCLUSIVE MODE")
             yield db
     except errors.UniqueViolation as error:
-        raise InputError("Запись с таким названием или номером уже существует.", 409) from error
+        raise InputError(
+            "Запись с таким названием или номером уже существует.", 409
+        ) from error
     except errors.ForeignKeyViolation as error:
-        raise InputError("Есть связанные записи или одна из выбранных записей отсутствует.", 409) from error
+        raise InputError(
+            "Есть связанные записи или одна из выбранных записей отсутствует.", 409
+        ) from error
 
 
 def get_record(entity, record_id):
@@ -71,7 +77,9 @@ def check_floor(db, entity, values, record_id):
             (record_id, values["floors"]),
         ).fetchone()
         if occupied:
-            raise InputError(f'На исключаемом этаже есть помещение {occupied["number"]}.', 409)
+            raise InputError(
+                f"На исключаемом этаже есть помещение {occupied['number']}.", 409
+            )
 
 
 def save_record(entity, values, record_id=None):
@@ -83,14 +91,16 @@ def save_record(entity, values, record_id=None):
         check_floor(db, entity, values, record_id)
         if record_id is None:
             query = sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING *").format(
-                table, sql.SQL(", ").join(columns),
+                table,
+                sql.SQL(", ").join(columns),
                 sql.SQL(", ").join([sql.Placeholder()] * len(columns)),
             )
             record = db.execute(query, tuple(values.values())).fetchone()
         else:
             assignments = [sql.SQL("{} = %s").format(column) for column in columns]
             query = sql.SQL("UPDATE {} SET {} WHERE id = %s RETURNING *").format(
-                table, sql.SQL(", ").join(assignments),
+                table,
+                sql.SQL(", ").join(assignments),
             )
             record = db.execute(query, (*values.values(), record_id)).fetchone()
         if record is None:
@@ -130,12 +140,45 @@ def seed_db(if_empty):
                 if if_empty:
                     return
                 raise click.ClickException("Для примера требуется пустая база.")
-        building = save_record("buildings", {"name": "А", "address": "Учебная, 1", "floors": 4})
+        building = save_record(
+            "buildings", {"name": "А", "address": "Учебная, 1", "floors": 4}
+        )
         lab = save_record("types", {"name": "Лаборатория"})
-        dept = save_record("departments", {"name": "Информатика", "head": "Ирина Соколова"})
+        dept = save_record(
+            "departments", {"name": "Информатика", "head": "Ирина Соколова"}
+        )
         for number, floor, length, width in [("201", 2, 10, 6), ("301", 3, 8, 5)]:
-            save_record("rooms", {
-                "building_id": building["id"], "department_id": dept["id"], "type_id": lab["id"],
-                "number": number, "floor": floor, "length_m": length, "width_m": width, "height_m": 3,
-            })
+            save_record(
+                "rooms",
+                {
+                    "building_id": building["id"],
+                    "department_id": dept["id"],
+                    "type_id": lab["id"],
+                    "number": number,
+                    "floor": floor,
+                    "length_m": length,
+                    "width_m": width,
+                    "height_m": 3,
+                },
+            )
     click.echo("Созданы две учебные аудитории.")
+
+
+def report():
+    rows = (
+        connection()
+        .execute("""
+        SELECT b.name AS building, d.name AS department, count(*) AS rooms,
+               sum(r.area_m2) AS area_m2, sum(r.volume_m3) AS volume_m3
+        FROM rooms r
+        JOIN buildings b ON b.id = r.building_id
+        JOIN departments d ON d.id = r.department_id
+        GROUP BY b.id, d.id
+        ORDER BY b.name, d.name
+    """)
+        .fetchall()
+    )
+    total = {"rooms": sum(row["rooms"] for row in rows)}
+    for field in ("area_m2", "volume_m3"):
+        total[field] = sum((row[field] for row in rows), Decimal(0))
+    return {"groups": rows, "total": total}

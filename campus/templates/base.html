@@ -24,6 +24,7 @@
         {% for key, entry in entities.items() %}
         <a {% if entity == key %}class="active" aria-current="page"{% endif %} href="{{ url_for('web.records', entity=key) }}">{{ entry.title }}</a>
         {% endfor %}
+        <a href="{{ url_for('web.report') }}"{% if request.endpoint == 'web.report' %} class="active" aria-current="page"{% endif %}>Сводка фонда</a>
     </nav>
     {% endif %}
     <main class="wrap">
