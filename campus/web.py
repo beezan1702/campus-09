@@ -1,4 +1,13 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from . import db
 from .auth import sign_in
@@ -46,13 +55,21 @@ def entity_spec(entity):
 
 
 def choices(spec):
-    return {field.key: db.labels(field.relation) for field in spec.fields if field.relation}
+    return {
+        field.key: db.labels(field.relation) for field in spec.fields if field.relation
+    }
 
 
 @bp.get("/registry/<entity>")
 def records(entity):
     spec = entity_spec(entity)
-    return render_template("registry.html", entity=entity, spec=spec, rows=db.list_records(entity), options=choices(spec))
+    return render_template(
+        "registry.html",
+        entity=entity,
+        spec=spec,
+        rows=db.list_records(entity),
+        options=choices(spec),
+    )
 
 
 @bp.route("/registry/<entity>/new", methods=["GET", "POST"])
@@ -63,7 +80,9 @@ def edit(entity, record_id=None):
     error = None
     status = 200
     if request.method == "POST":
-        values = {key: value for key, value in request.form.items() if key != "csrf_token"}
+        values = {
+            key: value for key, value in request.form.items() if key != "csrf_token"
+        }
         try:
             db.save_record(entity, validate(spec, values), record_id)
         except InputError as failure:
@@ -73,8 +92,15 @@ def edit(entity, record_id=None):
             return redirect(url_for(".records", entity=entity), code=303)
     elif record_id is not None:
         values = db.get_record(entity, record_id)
-    return render_template("edit.html", entity=entity, spec=spec, record_id=record_id,
-                           values=values, options=choices(spec), error=error), status
+    return render_template(
+        "edit.html",
+        entity=entity,
+        spec=spec,
+        record_id=record_id,
+        values=values,
+        options=choices(spec),
+        error=error,
+    ), status
 
 
 @bp.route("/registry/<entity>/<int:record_id>/delete", methods=["GET", "POST"])
@@ -85,7 +111,9 @@ def delete(entity, record_id):
         flash("Запись удалена.")
         return redirect(url_for(".records", entity=entity), code=303)
     row = db.get_record(entity, record_id)
-    return render_template("delete.html", entity=entity, spec=spec, row=row, options=choices(spec))
+    return render_template(
+        "delete.html", entity=entity, spec=spec, row=row, options=choices(spec)
+    )
 
 
 @bp.get("/reports/space")

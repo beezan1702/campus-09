@@ -4,7 +4,16 @@ import os
 from secrets import token_urlsafe
 
 from dotenv import load_dotenv
-from flask import Flask, abort, current_app, g, jsonify, render_template, request, session
+from flask import (
+    Flask,
+    abort,
+    current_app,
+    g,
+    jsonify,
+    render_template,
+    request,
+    session,
+)
 from psycopg import Error as DatabaseError
 from werkzeug.exceptions import HTTPException
 
@@ -58,7 +67,11 @@ def create_app(config=None):
     )
     if config:
         app.config.update(config)
-    missing = [key for key in ("DATABASE_URL", "SECRET_KEY", "ADMIN_LOGIN", "ADMIN_PASSWORD") if not app.config[key]]
+    missing = [
+        key
+        for key in ("DATABASE_URL", "SECRET_KEY", "ADMIN_LOGIN", "ADMIN_PASSWORD")
+        if not app.config[key]
+    ]
     if missing:
         raise RuntimeError("Заполните переменные окружения: " + ", ".join(missing))
 
@@ -76,7 +89,10 @@ def create_app(config=None):
         g.request_id = token_urlsafe(9)
         if request.endpoint is None or request.endpoint in {"static", "health"}:
             return None
-        if request.endpoint not in {"web.login", "api.login", "api.session_info"} and "user" not in session:
+        if (
+            request.endpoint not in {"web.login", "api.login", "api.session_info"}
+            and "user" not in session
+        ):
             if request.blueprint == "web":
                 return web.login_redirect()
             abort(401)
@@ -92,7 +108,14 @@ def create_app(config=None):
             level = logging.ERROR if response.status_code >= 500 else logging.WARNING
         else:
             level = logging.INFO
-        app.logger.log(level, "%s %s status=%s request_id=%s", request.method, route, response.status_code, request_id)
+        app.logger.log(
+            level,
+            "%s %s status=%s request_id=%s",
+            request.method,
+            route,
+            response.status_code,
+            request_id,
+        )
         response.headers["X-Request-ID"] = request_id
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
@@ -103,7 +126,9 @@ def create_app(config=None):
         try:
             db.connection().execute("SELECT id FROM rooms LIMIT 1")
         except DatabaseError as error:
-            app.logger.error("Проверка БД: %s SQLSTATE=%s", type(error).__name__, error.sqlstate)
+            app.logger.error(
+                "Проверка БД: %s SQLSTATE=%s", type(error).__name__, error.sqlstate
+            )
             return jsonify(status="unavailable", database="error"), 503
         return jsonify(status="ok", database="ok")
 
@@ -113,7 +138,9 @@ def create_app(config=None):
 
     @app.errorhandler(HTTPException)
     def http_error(error):
-        response, status = error_response(error.code, HTTP_MESSAGES.get(error.code, "Ошибка запроса."))
+        response, status = error_response(
+            error.code, HTTP_MESSAGES.get(error.code, "Ошибка запроса.")
+        )
         response = app.make_response((response, status))
         if "Allow" in error.get_response().headers:
             response.headers["Allow"] = error.get_response().headers["Allow"]
@@ -121,7 +148,9 @@ def create_app(config=None):
 
     @app.errorhandler(DatabaseError)
     def database_error(error):
-        current_app.logger.error("Ошибка БД: %s SQLSTATE=%s", type(error).__name__, error.sqlstate)
+        current_app.logger.error(
+            "Ошибка БД: %s SQLSTATE=%s", type(error).__name__, error.sqlstate
+        )
         return error_response(503, "Ошибка базы данных. Повторите запрос позже.")
 
     return app
