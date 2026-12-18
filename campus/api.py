@@ -56,3 +56,8 @@ def detail(entity, record_id):
         db.delete_record(entity, record_id)
         return "", 204
     return jsonify(db.save_record(entity, validate(ENTITIES[entity], payload()), record_id))
+
+
+@bp.get("/reports/space")
+def report():
+    return jsonify(db.report())

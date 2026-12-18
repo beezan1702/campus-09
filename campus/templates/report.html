@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Сводка фонда{% endblock %}
+{% block content %}
+<div class="heading"><h1>Сводка фонда</h1></div>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Корпус</th><th>Подразделение</th><th>Помещений</th><th>Площадь, м²</th><th>Объём, м³</th></tr></thead>
+        <tbody>
+        {% for group in groups %}
+        <tr><td>{{ group.building }}</td><td>{{ group.department }}</td><td>{{ group.rooms }}</td><td>{{ group.area_m2 }}</td><td>{{ group.volume_m3 }}</td></tr>
+        {% else %}
+        <tr><td colspan="5">Помещения пока не зарегистрированы.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="2">Итого</th><td>{{ total.rooms }}</td><td>{{ total.area_m2 }}</td><td>{{ total.volume_m3 }}</td></tr></tfoot>
+    </table>
+</div>
+{% endblock %}

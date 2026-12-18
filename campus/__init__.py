@@ -44,7 +44,7 @@ def error_response(status, message):
 
 
 def create_app(config=None):
-    load_dotenv()
+    load_dotenv(".env")
     app = Flask(__name__)
     app.config.from_mapping(
         DATABASE_URL=os.getenv("DATABASE_URL"),

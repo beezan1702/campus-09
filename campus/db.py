@@ -139,3 +139,19 @@ def seed_db(if_empty):
                 "number": number, "floor": floor, "length_m": length, "width_m": width, "height_m": 3,
             })
     click.echo("Созданы две учебные аудитории.")
+
+
+def report():
+    rows = connection().execute("""
+        SELECT b.name AS building, d.name AS department, count(*) AS rooms,
+               sum(r.area_m2) AS area_m2, sum(r.volume_m3) AS volume_m3
+        FROM rooms r
+        JOIN buildings b ON b.id = r.building_id
+        JOIN departments d ON d.id = r.department_id
+        GROUP BY b.id, d.id
+        ORDER BY b.name, d.name
+    """).fetchall()
+    total = {"rooms": sum(row["rooms"] for row in rows)}
+    for field in ("area_m2", "volume_m3"):
+        total[field] = sum((row[field] for row in rows), Decimal(0))
+    return {"groups": rows, "total": total}
